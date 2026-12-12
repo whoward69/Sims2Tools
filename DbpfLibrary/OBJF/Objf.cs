@@ -161,11 +161,11 @@ namespace Sims2Tools.DBPF.OBJF
         {
             if (item.Equals("filename"))
             {
-                SetKeyName(item);
+                SetKeyName(sv);
                 return true;
             }
 
-            return DbpfScriptable.IsTGIRAssignment(this, item, sv);
+            return DbpfScriptable.IsGroupInstResAssignment(this, item, sv);
         }
 
         public ScriptValue Value(string item)

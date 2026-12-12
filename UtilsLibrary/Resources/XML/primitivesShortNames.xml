@@ -169,6 +169,10 @@
     <name>Ani Overlay</name>
   </primitive>
   <primitive>
+    <value>0x6C</value>
+    <name>Ani Stop</name>
+  </primitive>
+  <primitive>
     <value>0x6D</value>
     <name>Change Mat</name>
   </primitive>

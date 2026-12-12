@@ -36,7 +36,7 @@ namespace Sims2Tools.DBPF
 
     public class DbpfScriptable
     {
-        public static bool IsTGIRAssignment(DBPFResource res, string item, ScriptValue value)
+        public static bool IsGroupInstResAssignment(DBPFResource res, string item, ScriptValue value)
         {
             if (item.Equals("group"))
             {

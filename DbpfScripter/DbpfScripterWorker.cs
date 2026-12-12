@@ -107,7 +107,7 @@ templateName ::= "<fileName>.package"
 saveRef :: <varRef>
 
 -- Conditionals apply to template blocks (see above), delete and repeat actions and TGRI actions (see below)
-conditional ::= IF (NOT)? <condition>
+conditional ::= (IF | UNLESS) (NOT)? <condition>
 condition ::= <varRef>
 
 -- Actions are the workers of the script, making changes to resources
@@ -122,7 +122,7 @@ deleteAction ::= DELETE (<conditional>)? <tgri>
 cloneAction ::= CLONE <tgriAction>
 
 -- Create actions create from the specified SimPe file the given resource before applying the changes, 
-createAction ::= CREATE FROM <simpeFileName> <typeNameCreatable> - <groupId> - <resourceId> - <instanceId> [ <subactions> ]
+createAction ::= CREATE ((IF | UNLESS) (NOT)? EXISTS)? FROM <simpeFileName> <typeNameCreatable> - <groupId> - <resourceId> - <instanceId> [ <subactions> ]
 
 -- TGRI actions edit the specified resource
 tgriAction ::= <tgri> (<conditional>)? [ <subactions> ]
@@ -139,36 +139,45 @@ groupId ::= (<hexConstant8> | macro)
 resourceId ::= (<hexConstant8> | macro)
 instanceId ::= (<hexConstant8> | macro)
 
--- Subactions are either asserts, repairs, assignments or indexing
+-- Subactions are either asserts, options, repairs, assignments or indexing
 subactions ::= (<subaction> | <subaction> <subactions>)
-subaction ::= <assert> | <repair> | <assignment> | <indexing>
+subaction ::= <assert> | <option> | <repair> | <assignment> | <indexing>
 
 -- Asserts confirm that the item has the given value, if not, the script is aborted
 assert ::= assert BRA <assertItem> : <assertValue> KET
 assertItem ::= (tools | version | type | group | resource | instance | filename | opcode)
 assertValue ::= (ddsutils | <typeNameAll> | <hexConstant> | (<char>)+)
 
+-- Options control the behaviour of the parser, typically disabling warnings
+option ::= option BRA <optionItem> : <optionValue> KET
+optionItem ::= (warnCreate | warnNaming)
+optionValue ::= <boolConstant>
+
 -- Repairs request the resource to take some remedial action
 repair ::= repair BRA <repairItem> (: <repairValue>)? KET
 repairItem ::= (defLangOnly | noDescriptions)
-repairValue ::= (<typeNameAll> | <hexConstant> | (<char>)+)
+repairValue ::= (<hexConstant> | (<char>)+)
 
 -- Assignments change the value of a property or item within the current resource being edited
 -- Possible properties/items are dependant on the current resource being edited
 -- Where $varName = value would be confused with an index reference, the assign(varRef, value) form can be used
 assignment ::= (<item> EQUALS <value> | assign BRA <varRef> , <value> KET)
 item ::= (<string> | <name>)		// Where <string> must evaluate to a <name>
-name ::= (type | group | instance | resource | filename | <objdName> | <cpfName> | <strName> | <bconName> | <trcnName> | <bhavName> | <ttabName> | <txtrName> | <txmtName> | <shpeName>)
-objdName ::= (guid | {any objd index name - see ObjdIndex.cs})
-cpfName ::= {any valid cpf property name; if the property does not exist, it will be created}
-strName ::= (text | title | desc)
+name ::= (type | group | instance | resource | filename | <bconName> | <bhavName> | <cpfName> | <globName> | <objdName> | <objfName> | <shpeName> | <slotName> | <strName> | <tprpName> | <trcnName> | <ttabName> | <txtrName> | <txmtName>)
 bconName ::= value
-trcnName ::= label
 bhavName ::= (opcode | nodeversion | operands | operand)
+cpfName ::= {any valid cpf property name; if the property does not exist, it will be created}
+globName ::= semiglobalname
+objdName ::= (guid | {any objd index name - see ObjdIndex.cs})
+objfName ::= (action | guardian | {any objf index name - see ObjfIndex.cs})
+shpeName ::= (item | {any current subset name})
+slotName ::= (f(1|2|3|4|5|6|7|8) | i(1|2|3|4|5|6|7|8|9|10) | s(1|2))
+strName ::= (text | title | desc)
+tprpName ::= label
+trcnName ::= label
 ttabName ::= (stringid | action | guardian | flags | flags2)
 txtrName ::= image
 txmtName ::= (matDefDesc | matDefType | {any valid txmt property name})
-shpeName ::= (item | {any current subset name})
 value ::= <varRef> | <string> | <numConstant>  | <hexConstant> | <boolConstant>  | <function> | <itemRef>
 itemRef ::= %<name>
 
@@ -193,8 +202,9 @@ fnCreator ::= (ccname | ccguid) BRA KET
 param ::= <value>
 tag ::= <varRef>
 
--- Filename without an extension
-fileName ::= (<string> | ({any valid filename character})+)
+-- Filename without an extension, may include the wildcard *
+fileName ::= (<string> | ({any valid filename character} | STAR)+)
+-- SimPe extracted filename with the extension
 simpeFileName ::= (<string> | ({any valid filename character})+ DOT (simpe | 5cr | 5gn | 5gc | 5sh | 5tm | 6tx))
 
 -- Variable references start with a $ sign, the special $iteration returns the current iteration of the most enclosing REPEAT (if any)
@@ -302,6 +312,11 @@ namespace DbpfScripter
         {
             string scriptPath = $"{templatePath}/dbpfscript.txt";
 
+            if (!File.Exists(scriptPath))
+            {
+                scriptPath = $"{templatePath}/dbpfscript_nobasename.txt";
+            }
+
             if (File.Exists(scriptPath))
             {
                 Stopwatch stopwatch = Stopwatch.StartNew();
@@ -321,6 +336,12 @@ namespace DbpfScripter
                 allSavedPackages.Clear();
 
                 options = new Options();
+
+                if (scriptPath.EndsWith("dbpfscript_nobasename.txt"))
+                {
+                    options.Add("warnNaming", new ScriptValue("false"));
+                }
+
                 parserState = new ParserState(this, scriptPath);
                 bool result = ProcessBlocks(0);
 
@@ -583,7 +604,7 @@ namespace DbpfScripter
                                 foreach (string path in Directory.GetFiles(templatePath, filename, SearchOption.TopDirectoryOnly))
                                 {
                                     FileInfo fi = new FileInfo(path);
-                                    ReportProgress($"  Processing {fi.Name}");
+                                    ReportProgress($"Processing {fi.Name}");
 
                                     processed = ProcessActions(fi.Name, null, iteration);
 
@@ -1043,36 +1064,44 @@ namespace DbpfScripter
 
                             bool result = false;
 
-                            parserState.StartRepeat($"Wildcard {tgriType}");
-
                             List<DBPFEntry> entries = activePackage.GetEntriesByType(typeId);
-                            for (int iter = 0; iter < entries.Count; ++iter)
+                            if (entries.Count > 0)
                             {
-                                DBPFKey key = entries[iter];
+                                parserState.StartRepeat($"Wildcard {tgriType}");
 
-                                if (!(isWildGroup || key.GroupID == groupId)) continue;
-                                if (!(isWildResource || key.ResourceID == resourceId)) continue;
-                                if (!(isWildInstance || key.InstanceID == instanceId)) continue;
-
-                                if (isIdrNeeded)
+                                for (int iter = 0; iter < entries.Count; ++iter)
                                 {
-                                    result = ProcessTGRI(iteration, new DBPFKey(Idr.TYPE, key), isCloneTgri);
+                                    DBPFKey key = entries[iter];
+
+                                    if (!(isWildGroup || key.GroupID == groupId)) continue;
+                                    if (!(isWildResource || key.ResourceID == resourceId)) continue;
+                                    if (!(isWildInstance || key.InstanceID == instanceId)) continue;
+
+                                    if (isIdrNeeded)
+                                    {
+                                        result = ProcessTGRI(iteration, new DBPFKey(Idr.TYPE, key), isCloneTgri);
+                                    }
+                                    else
+                                    {
+                                        result = ProcessTGRI(iteration, key, isCloneTgri);
+                                    }
+
+                                    if (!result) break;
+
+                                    parserState.NextRepeat();
                                 }
-                                else
+
+                                if (result && !scriptWorker.CancellationPending)
                                 {
-                                    result = ProcessTGRI(iteration, key, isCloneTgri);
+                                    result = parserState.EndRepeat();
+
+                                    if (!result) result = SkipBlock();
                                 }
-
-                                if (!result) break;
-
-                                parserState.NextRepeat();
                             }
-
-                            if (result && !scriptWorker.CancellationPending)
+                            else
                             {
-                                result = parserState.EndRepeat();
-
-                                if (!result) result = SkipBlock();
+                                ReportDevMode($"Nothing matches {tgri}");
+                                result = SkipBlock();
                             }
 
                             return result;
@@ -1688,7 +1717,9 @@ namespace DbpfScripter
             }
             else
             {
-                return ReportErrorNull("Unknown assignment (tried string, variable, hex, function, number)");
+                // return ReportErrorNull("Unknown assignment (tried string, variable, hex, function, number)");
+                // Assume it's a single word string, like 'blend' or 'none'
+                value = token;
             }
 
             return value;

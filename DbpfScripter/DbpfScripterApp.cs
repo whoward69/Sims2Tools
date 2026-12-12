@@ -19,10 +19,10 @@ namespace DbpfScripter
         public static readonly string AppName = "DBPF Scripter";
 
         public static readonly int AppVersionMajor = 1;
-        public static readonly int AppVersionMinor = 9;
+        public static readonly int AppVersionMinor = 10;
 
 #if DEBUG
-        private static readonly int AppVersionDebug = 5;
+        private static readonly int AppVersionDebug = 3;
 #endif
 
         private static readonly string AppVersionType = "r"; // a - alpha, b - beta, r - release

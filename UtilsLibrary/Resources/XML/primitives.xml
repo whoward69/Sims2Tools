@@ -169,6 +169,10 @@
     <name>Animate Overlay</name>
   </primitive>
   <primitive>
+    <value>0x6C</value>
+    <name>Animate Stop</name>
+  </primitive>
+  <primitive>
     <value>0x6D</value>
     <name>Change Material</name>
   </primitive>

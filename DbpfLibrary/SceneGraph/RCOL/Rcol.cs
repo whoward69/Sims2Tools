@@ -441,7 +441,7 @@ namespace Sims2Tools.DBPF.SceneGraph.RCOL
                 return true;
             }
 
-            return DbpfScriptable.IsTGIRAssignment(this, item, sv);
+            return DbpfScriptable.IsGroupInstResAssignment(this, item, sv);
         }
 
         public virtual ScriptValue Value(string item)

@@ -126,7 +126,7 @@ namespace Sims2Tools.DBPF.BHAV
                 return true;
             }
 
-            return DbpfScriptable.IsTGIRAssignment(this, item, sv);
+            return DbpfScriptable.IsGroupInstResAssignment(this, item, sv);
         }
 
         public ScriptValue Value(string item)

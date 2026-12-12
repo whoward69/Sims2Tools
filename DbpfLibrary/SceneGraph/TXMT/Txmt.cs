@@ -200,6 +200,8 @@ namespace Sims2Tools.DBPF.SceneGraph.TXMT
         #region IDBPFScriptable
         public override bool Assignment(string item, ScriptValue sv)
         {
+            if (base.Assignment(item, sv)) return true;
+
             if (item.Equals("matDefType"))
             {
                 MaterialDefinition.MaterialType = sv;
@@ -225,7 +227,7 @@ namespace Sims2Tools.DBPF.SceneGraph.TXMT
                 return true;
             }
 
-            return base.Assignment(item, sv);
+            return AddProperty(item, sv);
         }
 
         public override ScriptValue Value(string item)

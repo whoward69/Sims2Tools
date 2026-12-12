@@ -257,7 +257,7 @@ namespace Sims2Tools.DBPF.OBJD
 
         public bool Assignment(string item, ScriptValue sv)
         {
-            if (DbpfScriptable.IsTGIRAssignment(this, item, sv)) return true;
+            if (DbpfScriptable.IsGroupInstResAssignment(this, item, sv)) return true;
 
             if (item.Equals("filename"))
             {

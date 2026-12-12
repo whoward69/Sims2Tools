@@ -186,7 +186,7 @@ namespace Sims2Tools.DBPF.SceneGraph.IDR
 
         public bool Assignment(string item, ScriptValue sv)
         {
-            return DbpfScriptable.IsTGIRAssignment(this, item, sv);
+            return DbpfScriptable.IsGroupInstResAssignment(this, item, sv);
         }
 
         public ScriptValue Value(string item)

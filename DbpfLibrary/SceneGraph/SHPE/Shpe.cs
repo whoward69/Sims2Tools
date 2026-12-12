@@ -135,6 +135,8 @@ namespace Sims2Tools.DBPF.SceneGraph.SHPE
 
         public bool HasSubset(string subset) => cShape.HasSubset(subset);
 
+        public void AddSubset(string subset, string filename) => cShape.AddPart(subset, filename);
+
         public string GetSubsetMaterial(string subset) => cShape.GetSubsetMaterial(subset);
 
         public void SetSubsetMaterial(string subset, string material) => cShape.SetSubsetMaterial(subset, material);
@@ -174,14 +176,20 @@ namespace Sims2Tools.DBPF.SceneGraph.SHPE
         #region IDBPFScriptable
         public override bool Assignment(string item, ScriptValue sv)
         {
+            if (base.Assignment(item, sv)) return true;
+
             if (HasSubset(item))
             {
                 SetSubsetMaterial(item, sv);
 
                 return true;
             }
+            else
+            {
+                AddSubset(item, sv);
 
-            return base.Assignment(item, sv);
+                return true;
+            }
         }
 
         public override ScriptValue Value(string item)

@@ -282,35 +282,46 @@ namespace DbpfScripter
         {
             btnGO.Enabled = false;
 
-            if (textSaveName.Text.Length > 0)
+            string tmplPath = textTemplatePath.Text;
+            string savePath = textSavePath.Text;
+
+            if (savePath.Length > 0)
             {
-                string savePath = textSavePath.Text;
-                string tmplPath = textTemplatePath.Text;
-
-                if (savePath.Length > 0)
+                if (tmplPath.Length > 0 && Directory.Exists(tmplPath))
                 {
-                    if (tmplPath.Length > 0 && Directory.Exists(tmplPath))
+                    if (savePath.StartsWith(tmplPath))
                     {
-                        if (savePath.StartsWith(tmplPath))
+                        if (savePath.Length > tmplPath.Length)
                         {
-                            if (savePath.Length > tmplPath.Length)
-                            {
-                                char nextCharInSavePath = savePath[tmplPath.Length];
+                            char nextCharInSavePath = savePath[tmplPath.Length];
 
-                                if (nextCharInSavePath == '\\' || nextCharInSavePath == '/')
-                                {
-                                    // savePath is a sub-folder of tmplPath - that's not allowed!
-                                    return; // btnGO was disabled at the start
-                                }
-                            }
-                            else
+                            if (nextCharInSavePath == '\\' || nextCharInSavePath == '/')
                             {
-                                // Paths are the same - that's not allowed!
+                                // savePath is a sub-folder of tmplPath - that's not allowed!
                                 return; // btnGO was disabled at the start
                             }
                         }
+                        else
+                        {
+                            // Paths are the same - that's not allowed!
+                            return; // btnGO was disabled at the start
+                        }
+                    }
 
-                        btnGO.Enabled = File.Exists($"{tmplPath}\\dbpfscript.txt");
+                    if (File.Exists($"{tmplPath}\\dbpfscript_nobasename.txt"))
+                    {
+                        lblSaveName.Enabled = textSaveName.Enabled = false;
+
+                        btnGO.Enabled = true;
+                    }
+                    else
+                    {
+                        lblSaveName.Enabled = textSaveName.Enabled = true;
+
+                        if (textSaveName.Text.Length > 0)
+                        {
+                            btnGO.Enabled = File.Exists($"{tmplPath}\\dbpfscript.txt");
+                        }
                     }
                 }
             }

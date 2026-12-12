@@ -319,7 +319,7 @@ namespace Sims2Tools.DBPF.CPF
 
         public bool Assignment(string item, ScriptValue sv)
         {
-            if (DbpfScriptable.IsTGIRAssignment(this, item, sv)) return true;
+            if (DbpfScriptable.IsGroupInstResAssignment(this, item, sv)) return true;
 
             CpfItem cpfItem = GetItem(item);
 
